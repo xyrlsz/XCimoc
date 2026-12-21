@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
@@ -17,11 +18,11 @@ import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
@@ -117,7 +118,6 @@ public class WebParser {
     private final Headers headers;
     private final PublishSubject<String> htmlSubject = PublishSubject.create();
     private final Context mContext;
-    private String UA = "";
     /**
      * 是否自动向下滑动页面以触发懒加载，默认开启
      */
@@ -144,6 +144,7 @@ public class WebParser {
      * 所属漫画源名称，用于 Cloudflare 认证触发时的提示消息
      */
     private final String sourceTitle;
+    private String UA = "";
     /**
      * 每个实例独立的 WebView，不再共享静态实例
      */
@@ -224,6 +225,23 @@ public class WebParser {
     }
 
     /**
+     * WebView 初始化设置
+     */
+    @SuppressLint("SetJavaScriptEnabled")
+    private static void initWebViewSettings(WebView wv) {
+        wv.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        wv.setWebChromeClient(new WebChromeClient());
+        wv.getSettings().setJavaScriptEnabled(true);
+        wv.getSettings().setDomStorageEnabled(true);
+        wv.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+        // Cloudflare 的 cf_clearance 依赖 Cookie，且 Turnstile 组件会用到第三方 Cookie
+        CookieManager cookieManager = CookieManager.getInstance();
+        cookieManager.setAcceptCookie(true);
+        cookieManager.setAcceptThirdPartyCookies(wv, true);
+    }
+
+    /**
      * 安全发射结果，防止重复发射
      */
     private void emitResult(String html) {
@@ -265,23 +283,6 @@ public class WebParser {
             });
         }
         disable = false;
-    }
-
-    /**
-     * WebView 初始化设置
-     */
-    @SuppressLint("SetJavaScriptEnabled")
-    private static void initWebViewSettings(WebView wv) {
-        wv.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        wv.setWebChromeClient(new WebChromeClient());
-        wv.getSettings().setJavaScriptEnabled(true);
-        wv.getSettings().setDomStorageEnabled(true);
-        wv.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_DEFAULT);
-        // Cloudflare 的 cf_clearance 依赖 Cookie，且 Turnstile 组件会用到第三方 Cookie
-        CookieManager cookieManager = CookieManager.getInstance();
-        cookieManager.setAcceptCookie(true);
-        cookieManager.setAcceptThirdPartyCookies(wv, true);
     }
 
     /**
@@ -591,7 +592,7 @@ public class WebParser {
         if (cfNotified) return;
         cfNotified = true;
         try {
-            HintUtils.showToast(mContext, message  );
+            HintUtils.showToast(mContext, message);
         } catch (Exception ignored) {
         }
     }
@@ -612,11 +613,11 @@ public class WebParser {
         Activity activity = App.getCurrentActivity();
         if (activity == null || mWebView == null) return;
 
-        int surfaceColor = resolveThemeColor(com.google.android.material.R.attr.colorSurface, Color.WHITE);
+        int surfaceColor = resolveThemeColor(R.attr.colorSurface, Color.WHITE);
         int primaryColor = resolveThemeColor(R.attr.colorPrimary, 0xFF6750A4);
-        int onSurfaceColor = resolveThemeColor(com.google.android.material.R.attr.colorOnSurface, 0xFF1D1B20);
-        int secondaryColor = resolveThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF49454F);
-        int onPrimaryColor = resolveThemeColor(com.google.android.material.R.attr.colorOnPrimary, Color.WHITE);
+        int onSurfaceColor = resolveThemeColor(R.attr.colorOnSurface, 0xFF1D1B20);
+        int secondaryColor = resolveThemeColor(R.attr.colorOnSurfaceVariant, 0xFF49454F);
+        int onPrimaryColor = resolveThemeColor(R.attr.colorOnPrimary, Color.WHITE);
 
         LinearLayout container = new LinearLayout(mContext);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -644,7 +645,7 @@ public class WebParser {
         title.setText("完成 Cloudflare 验证");
         title.setTextColor(onSurfaceColor);
         title.setTextSize(18);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        title.setTypeface(title.getTypeface(), Typeface.BOLD);
         titleRow.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView badge = new TextView(mContext);
