@@ -321,11 +321,13 @@ public class JsSourceManager {
             }
             remoteTypes.add(type);
             JsSource local = loadByType(type);
-            if (local != null && version.equals(local.getVersion())) {
+            String sourceUrl = base + "/" + url;
+            if (local != null && version.equals(local.getVersion())
+                    && sourceUrl.equals(local.getSourceUrl())) {
                 continue; // 版本一致，跳过
             }
             try {
-                String script = httpGet(base + "/" + url);
+                String script = httpGet(sourceUrl);
                 JSONObject meta = validateScript(script);
                 JsSource js = (local != null) ? local : new JsSource();
                 js.setType(type);
@@ -335,7 +337,7 @@ public class JsSourceManager {
                 js.setHosts(meta.optString("hosts"));
                 js.setCidRegex(meta.optString("cidRegex"));
                 js.setCidQuery(meta.optString("cidQuery"));
-                js.setSourceUrl(base + "/" + url);
+                js.setSourceUrl(sourceUrl);
                 js.setScript(script);
                 js.setEnable(local != null ? local.isEnable() : meta.optBoolean("defaultEnable", true));
                 applyMeta(js, meta);

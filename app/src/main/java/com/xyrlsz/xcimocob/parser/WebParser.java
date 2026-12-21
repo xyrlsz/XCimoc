@@ -3,11 +3,15 @@ package com.xyrlsz.xcimocob.parser;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -15,13 +19,20 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.xyrlsz.xcimocob.App;
+import com.xyrlsz.xcimocob.R;
 import com.xyrlsz.xcimocob.manager.PreferenceManager;
 import com.xyrlsz.xcimocob.network.WebViewCookieInterceptor;
 import com.xyrlsz.xcimocob.utils.HintUtils;
@@ -601,24 +612,102 @@ public class WebParser {
         Activity activity = App.getCurrentActivity();
         if (activity == null || mWebView == null) return;
 
-        FrameLayout container = new FrameLayout(mContext);
-        container.setBackgroundColor(0xFFFFFFFF);
+        int surfaceColor = resolveThemeColor(com.google.android.material.R.attr.colorSurface, Color.WHITE);
+        int primaryColor = resolveThemeColor(R.attr.colorPrimary, 0xFF6750A4);
+        int onSurfaceColor = resolveThemeColor(com.google.android.material.R.attr.colorOnSurface, 0xFF1D1B20);
+        int secondaryColor = resolveThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF49454F);
+        int onPrimaryColor = resolveThemeColor(com.google.android.material.R.attr.colorOnPrimary, Color.WHITE);
 
-        LinearLayout topBar = new LinearLayout(mContext);
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(dp(12), dp(6), dp(8), dp(6));
-        topBar.setBackgroundColor(0xFFF0F0F0);
+        LinearLayout container = new LinearLayout(mContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setBackgroundColor(resolveThemeColor(android.R.attr.colorBackground, surfaceColor));
+        ViewCompat.setOnApplyWindowInsetsListener(container, (view, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(dp(12), systemBars.top + dp(12), dp(12), systemBars.bottom + dp(8));
+            return insets;
+        });
+
+        MaterialCardView card = new MaterialCardView(mContext);
+        card.setRadius(dp(18));
+        card.setCardElevation(dp(4));
+        card.setCardBackgroundColor(surfaceColor);
+        card.setUseCompatPadding(true);
+
+        LinearLayout cardContent = new LinearLayout(mContext);
+        cardContent.setOrientation(LinearLayout.VERTICAL);
+        cardContent.setPadding(dp(18), dp(16), dp(18), dp(16));
+
+        LinearLayout titleRow = new LinearLayout(mContext);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = new TextView(mContext);
+        title.setText("完成 Cloudflare 验证");
+        title.setTextColor(onSurfaceColor);
+        title.setTextSize(18);
+        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        titleRow.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView badge = new TextView(mContext);
+        badge.setText("安全验证");
+        badge.setTextColor(primaryColor);
+        badge.setTextSize(11);
+        badge.setPadding(dp(9), dp(5), dp(9), dp(5));
+        GradientDrawable badgeBackground = new GradientDrawable();
+        badgeBackground.setColor(ColorUtils.setAlphaComponent(primaryColor, 0x1A));
+        badgeBackground.setCornerRadius(dp(20));
+        badge.setBackground(badgeBackground);
+        titleRow.addView(badge);
+        cardContent.addView(titleRow);
 
         TextView hint = new TextView(mContext);
-        hint.setText("请完成 Cloudflare 真人验证，完成后将自动继续");
+        hint.setText("请在下方页面完成验证，通过后会自动继续。");
+        hint.setTextColor(secondaryColor);
         hint.setTextSize(13);
-        hint.setMaxLines(2);
-        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        topBar.addView(hint, hintLp);
+        hint.setPadding(0, dp(7), 0, 0);
+        cardContent.addView(hint);
 
-        Button refresh = new Button(mContext);
-        refresh.setText("刷新");
+        TextView source = new TextView(mContext);
+        source.setText("漫画源 · " + sourceDisplay());
+        source.setTextColor(secondaryColor);
+        source.setTextSize(12);
+        source.setPadding(0, dp(4), 0, 0);
+        cardContent.addView(source);
+
+        LinearLayout actions = new LinearLayout(mContext);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        actionsLp.topMargin = dp(14);
+
+        MaterialButton cancel = new MaterialButton(mContext);
+        cancel.setText("取消验证");
+        cancel.setCornerRadius(dp(12));
+        cancel.setStrokeWidth(dp(1));
+        cancel.setStrokeColor(ColorStateList.valueOf(ColorUtils.setAlphaComponent(secondaryColor, 0x66)));
+        cancel.setBackgroundTintList(ColorStateList.valueOf(surfaceColor));
+        cancel.setTextColor(onSurfaceColor);
+        cancel.setInsetTop(0);
+        cancel.setInsetBottom(0);
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        cancelLp.rightMargin = dp(8);
+        actions.addView(cancel, cancelLp);
+
+        MaterialButton refresh = new MaterialButton(mContext);
+        refresh.setText("重新加载");
+        refresh.setCornerRadius(dp(12));
+        refresh.setBackgroundTintList(ColorStateList.valueOf(primaryColor));
+        refresh.setTextColor(onPrimaryColor);
+        refresh.setInsetTop(0);
+        refresh.setInsetBottom(0);
+        actions.addView(refresh, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        cardContent.addView(actions, actionsLp);
+        card.addView(cardContent);
+
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardLp.bottomMargin = dp(12);
+        container.addView(card, cardLp);
+
         refresh.setOnClickListener(v -> {
             // 离屏加载可能未渲染出 Turnstile 组件，刷新挑战页并重置超时计时
             cloudflareStartTime = System.currentTimeMillis();
@@ -626,30 +715,30 @@ public class WebParser {
                 mWebView.reload();
             }
         });
-        topBar.addView(refresh);
-
-        Button cancel = new Button(mContext);
-        cancel.setText("取消");
         cancel.setOnClickListener(v -> {
             hideChallengeOverlay();
             emitError(new Exception("已取消「" + sourceDisplay() + "」的 Cloudflare 验证"));
         });
-        topBar.addView(cancel);
 
-        FrameLayout.LayoutParams topLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        topLp.gravity = Gravity.TOP;
-        container.addView(topBar, topLp);
-
-        FrameLayout.LayoutParams webLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        webLp.topMargin = dp(44);
-        container.addView(mWebView, webLp);
+        container.addView(mWebView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
-        decor.addView(container, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        decor.addView(container, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ViewCompat.requestApplyInsets(container);
         mChallengeContainer = container;
+    }
+
+    private int resolveThemeColor(int attribute, int fallback) {
+        TypedValue value = new TypedValue();
+        if (!mContext.getTheme().resolveAttribute(attribute, value, true)) {
+            return fallback;
+        }
+        if (value.resourceId != 0) {
+            return ContextCompat.getColor(mContext, value.resourceId);
+        }
+        return value.data;
     }
 
     private void hideChallengeOverlay() {

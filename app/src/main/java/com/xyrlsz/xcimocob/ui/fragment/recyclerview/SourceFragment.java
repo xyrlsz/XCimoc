@@ -164,8 +164,15 @@ public class SourceFragment extends RecyclerViewFragment implements SourceView, 
     public void onDialogResult(int requestCode, Bundle bundle) {
         if (requestCode == DIALOG_SOURCE_REPO) {
             String url = bundle.getString(DialogCaller.EXTRA_DIALOG_RESULT_VALUE);
-            JsSourceManager.getInstance(this).setRepoUrl(url);
-            HintUtils.showToast(requireActivity(), getString(R.string.comic_source_repo) + "\n" + url);
+            JsSourceManager manager = JsSourceManager.getInstance(this);
+            String previousUrl = manager.getRepoUrl();
+            manager.setRepoUrl(url);
+            String repoUrl = manager.getRepoUrl();
+            if (!repoUrl.equals(previousUrl)) {
+                updateSources();
+            } else {
+                HintUtils.showToast(requireActivity(), getString(R.string.comic_source_repo) + "\n" + repoUrl);
+            }
         }
     }
 
