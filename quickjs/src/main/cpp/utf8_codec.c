@@ -22,71 +22,89 @@ size_t utf8_to_utf16(const char *src,
     size_t out = 0;
 
     while (s < end) {
+        uint32_t cp;
         unsigned char c = *s;
 
-        if (c >= 0x80u) {
-            break;
-        }
-
-        if (dst != NULL) {
-            dst[out] = (jchar) c;
-        }
-        ++out;
-        ++s;
-    }
-
-    while (s < end) {
-        uint32_t cp;
-        unsigned char c = *s++;
-
         if (c < 0x80u) {
+            /* ASCII */
             cp = c;
-        } else if ((c & 0xE0u) == 0xC0u) {
-            if (s < end && (s[0] & 0xC0u) == 0x80u) {
+            ++s;
+        } else if (c >= 0xC2u && c <= 0xDFu) {
+            /* 2-byte sequence (C0/C1 are overlong -> invalid branch) */
+            if (s + 1 < end && (s[1] & 0xC0u) == 0x80u) {
                 cp = ((uint32_t) (c & 0x1Fu) << 6) |
-                     (uint32_t) (s[0] & 0x3Fu);
-                if (cp < 0x80u) {
-                    cp = UNI_REPLACEMENT_CHAR;
-                } else {
-                    ++s;
-                }
-            } else {
-                cp = UNI_REPLACEMENT_CHAR;
-            }
-        } else if ((c & 0xF0u) == 0xE0u) {
-            if ((size_t) (end - s) >= 2 &&
-                (s[0] & 0xC0u) == 0x80u &&
-                (s[1] & 0xC0u) == 0x80u) {
-                cp = ((uint32_t) (c & 0x0Fu) << 12) |
-                     ((uint32_t) (s[0] & 0x3Fu) << 6) |
                      (uint32_t) (s[1] & 0x3Fu);
-                if (cp < 0x800u || (cp >= 0xD800u && cp <= 0xDFFFu)) {
-                    cp = UNI_REPLACEMENT_CHAR;
+                s += 2;
+            } else {
+                /* maximal subpart: only the lead byte */
+                cp = UNI_REPLACEMENT_CHAR;
+                ++s;
+            }
+        } else if (c >= 0xE0u && c <= 0xEFu) {
+            /* 3-byte sequence */
+            uint32_t lo = 0x80u;
+            uint32_t hi = 0xBFu;
+            if (c == 0xE0u) {
+                lo = 0xA0u; /* reject overlong (E0 80..9F xx) */
+            } else if (c == 0xEDu) {
+                hi = 0x9Fu; /* reject surrogate halves (ED A0..BF xx) */
+            }
+
+            if (s + 1 < end &&
+                (uint32_t) s[1] >= lo && (uint32_t) s[1] <= hi) {
+                if (s + 2 < end && (s[2] & 0xC0u) == 0x80u) {
+                    cp = ((uint32_t) (c & 0x0Fu) << 12) |
+                         ((uint32_t) (s[1] & 0x3Fu) << 6) |
+                         (uint32_t) (s[2] & 0x3Fu);
+                    s += 3;
                 } else {
+                    /* maximal subpart: lead byte + first continuation */
+                    cp = UNI_REPLACEMENT_CHAR;
                     s += 2;
                 }
             } else {
+                /* maximal subpart: only the lead byte */
                 cp = UNI_REPLACEMENT_CHAR;
+                ++s;
             }
-        } else if ((c & 0xF8u) == 0xF0u) {
-            if ((size_t) (end - s) >= 3 &&
-                (s[0] & 0xC0u) == 0x80u &&
-                (s[1] & 0xC0u) == 0x80u &&
-                (s[2] & 0xC0u) == 0x80u) {
-                cp = ((uint32_t) (c & 0x07u) << 18) |
-                     ((uint32_t) (s[0] & 0x3Fu) << 12) |
-                     ((uint32_t) (s[1] & 0x3Fu) << 6) |
-                     (uint32_t) (s[2] & 0x3Fu);
-                if (cp < 0x10000u || cp > 0x10FFFFu) {
-                    cp = UNI_REPLACEMENT_CHAR;
+        } else if (c >= 0xF0u && c <= 0xF4u) {
+            /* 4-byte sequence */
+            uint32_t lo = 0x80u;
+            uint32_t hi = 0xBFu;
+            if (c == 0xF0u) {
+                lo = 0x90u; /* reject overlong (F0 80..8F xx xx) */
+            } else if (c == 0xF4u) {
+                hi = 0x8Fu; /* reject > U+10FFFF (F4 90..BF xx xx) */
+            }
+
+            if (s + 1 < end &&
+                (uint32_t) s[1] >= lo && (uint32_t) s[1] <= hi) {
+                if (s + 2 < end && (s[2] & 0xC0u) == 0x80u) {
+                    if (s + 3 < end && (s[3] & 0xC0u) == 0x80u) {
+                        cp = ((uint32_t) (c & 0x07u) << 18) |
+                             ((uint32_t) (s[1] & 0x3Fu) << 12) |
+                             ((uint32_t) (s[2] & 0x3Fu) << 6) |
+                             (uint32_t) (s[3] & 0x3Fu);
+                        s += 4;
+                    } else {
+                        /* maximal subpart: lead byte + two continuations */
+                        cp = UNI_REPLACEMENT_CHAR;
+                        s += 3;
+                    }
                 } else {
-                    s += 3;
+                    /* maximal subpart: lead byte + one continuation */
+                    cp = UNI_REPLACEMENT_CHAR;
+                    s += 2;
                 }
             } else {
+                /* maximal subpart: only the lead byte */
                 cp = UNI_REPLACEMENT_CHAR;
+                ++s;
             }
         } else {
+            /* 0x80..0xC1, 0xF5..0xFF: invalid lead byte */
             cp = UNI_REPLACEMENT_CHAR;
+            ++s;
         }
 
         if (cp <= 0xFFFFu) {
