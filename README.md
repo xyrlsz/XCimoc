@@ -5,7 +5,7 @@
 # 应用简介
 
 <img src="https://img.shields.io/badge/platform-Android-blue?style=for-the-badge"> <img src="https://img.shields.io/badge/Android_Version-5.0+-red?style=for-the-badge">
-[![release](https://img.shields.io/github/downloads/xyrlsz/XCimoc/total.svg?style=for-the-badge&logo=github)](https://github.com/xyrlsz/XCimoc/releases)
+[![release](https://img.shields.io/github/downloads/XCimoc/XCimoc/total.svg?style=for-the-badge&logo=github)](https://github.com/XCimoc/XCimoc/releases)
 
 Android 平台在线漫画阅读器\
 Online manga reader based on Android

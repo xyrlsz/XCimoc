@@ -37,9 +37,11 @@ public class JsSourceManager {
     /**
      * 默认在线源仓库（GitHub raw，不含结尾斜杠），便于用户在源列表一键更新。
      */
-    public static final String DEFAULT_REPO_URL = "https://raw.githubusercontent.com/xyrlsz/xcimoc-js-sources/main";
+    public static final String DEFAULT_REPO_URL = "https://raw.githubusercontent.com/XCimoc/xcimoc-js-sources/main";
     private static final String PREFS = "js_source";
     private static final String KEY_REPO_URL = "repo_url";
+    private static final String LEGACY_REPO_PATH = "xyrlsz/xcimoc-js-sources";
+    private static final String CURRENT_REPO_PATH = "XCimoc/xcimoc-js-sources";
     private static final String KEY_SEEDED = "seeded";
     /**
      * 记录上次自动检查源更新的时间戳（毫秒）。
@@ -188,7 +190,16 @@ public class JsSourceManager {
     }
 
     public String getRepoUrl() {
-        return prefs().getString(KEY_REPO_URL, DEFAULT_REPO_URL);
+        String repoUrl = prefs().getString(KEY_REPO_URL, null);
+        if (repoUrl == null) {
+            return DEFAULT_REPO_URL;
+        }
+        String migratedUrl = repoUrl.replace(LEGACY_REPO_PATH, CURRENT_REPO_PATH);
+        if (!migratedUrl.equals(repoUrl)) {
+            setRepoUrl(migratedUrl);
+            return migratedUrl;
+        }
+        return repoUrl;
     }
 
     public void setRepoUrl(String url) {
@@ -424,7 +435,7 @@ public class JsSourceManager {
         // debug 构建每次都强制用内置 assets 重新播种（改本地 JS 源后直接 Run 即生效）；
         // release 仍只在 APK 更新时强制覆盖。
         boolean force = BuildConfig.DEBUG
-                || (getRepoUrl().contains("xyrlsz/xcimoc-js-sources")
+                || (getRepoUrl().contains("xcimoc-js-sources")
                 && appVersionCode() != prefs().getLong(KEY_APP_VERSION, -1));
         Log.d("JsSource", "seedFromAssets: start, existing count=" + mBox.count()
                 + ", force=" + force + " (debug=" + BuildConfig.DEBUG + ")");

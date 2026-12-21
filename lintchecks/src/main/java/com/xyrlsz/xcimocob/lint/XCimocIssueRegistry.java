@@ -34,7 +34,7 @@ public final class XCimocIssueRegistry extends IssueRegistry {
         return new Vendor(
                 "XCimoc",
                 null,
-                "https://github.com/xyrlsz/XCimoc",
+                "https://github.com/XCimoc/XCimoc",
                 null
         );
     }
