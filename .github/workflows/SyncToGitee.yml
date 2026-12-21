@@ -21,12 +21,13 @@ jobs:
         REPO_OWNER=$(echo $GITHUB_REPOSITORY | cut -d'/' -f1)
         echo "GIT_REPO_NAME=$REPO_NAME" >> $GITHUB_ENV
         echo "GIT_REPO_OWNER=$REPO_OWNER" >> $GITHUB_ENV
+        echo "GITEE_REPO_OWNER=xyrlsz" >> $GITHUB_ENV
 
     - name: Sync Github Repos To Gitee  
       uses: Yikun/hub-mirror-action@master # 使用Yikun/hub-mirror-action
       with:
         src: github/${{env.GIT_REPO_OWNER}}  # 源端账户名(github)
-        dst: gitee/${{env.GIT_REPO_OWNER}}   # 目的端账户名(gitee)
+        dst: gitee/${{env.GITEE_REPO_OWNER}}   # 目的端账户名(gitee)
         dst_key: ${{ secrets.GITEE_PRIVATE_KEY }}  # SSH密钥对中的私钥
         dst_token: ${{ secrets.GITEE_TOKEN }}  # Gitee账户的私人令牌
         account_type: user  # 账户类型

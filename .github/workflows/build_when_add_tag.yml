@@ -342,6 +342,7 @@ jobs:
           REPO_OWNER=$(echo $GITHUB_REPOSITORY | cut -d'/' -f1)
           echo "GIT_REPO_NAME=$REPO_NAME" >> $GITHUB_ENV
           echo "GIT_REPO_OWNER=$REPO_OWNER" >> $GITHUB_ENV
+          echo "GITEE_REPO_OWNER=xyrlsz" >> $GITHUB_ENV
 
       - name: Download APK artifact from build job
         uses: actions/download-artifact@v8
@@ -353,7 +354,7 @@ jobs:
         uses: Yikun/hub-mirror-action@master
         with:
           src: github/${{env.GIT_REPO_OWNER}}
-          dst: gitee/${{env.GIT_REPO_OWNER}}
+          dst: gitee/${{env.GITEE_REPO_OWNER}}
           dst_key: ${{ secrets.GITEE_PRIVATE_KEY }}
           dst_token: ${{ secrets.GITEE_TOKEN }}
           account_type: user
@@ -368,7 +369,7 @@ jobs:
         run: |
           RELEASE_ID=$(curl -X POST \
             --header 'Content-Type: application/json;charset=UTF-8' \
-            "https://gitee.com/api/v5/repos/${{ env.GIT_REPO_OWNER }}/${{ env.GIT_REPO_NAME }}/releases" \
+            "https://gitee.com/api/v5/repos/${{ env.GITEE_REPO_OWNER }}/${{ env.GIT_REPO_NAME }}/releases" \
             -d '{
               "access_token":"${{ secrets.GITEE_TOKEN }}",
               "tag_name":"${{ github.ref_name }}",
@@ -381,6 +382,6 @@ jobs:
 
       - name: Upload APK to Gitee
         run: |
-          curl -X POST "https://gitee.com/api/v5/repos/${{ env.GIT_REPO_OWNER }}/${{ env.GIT_REPO_NAME }}/releases/${{ env.GITEE_RELEASE_ID }}/attach_files" \
+          curl -X POST "https://gitee.com/api/v5/repos/${{ env.GITEE_REPO_OWNER }}/${{ env.GIT_REPO_NAME }}/releases/${{ env.GITEE_RELEASE_ID }}/attach_files" \
             -H "Authorization: Bearer ${{ secrets.GITEE_TOKEN }}" \
             -F "file=@app/build/outputs/apk/release/app-universal-release.apk"

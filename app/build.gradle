@@ -69,7 +69,7 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField "String", "REPOSITORIE_NAME", '"XCimoc"'
-        buildConfigField "String", "OWNER_NAME", '"xyrlsz"'
+        buildConfigField "String", "OWNER_NAME", '"XCimoc"'
 
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'

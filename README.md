@@ -14,7 +14,7 @@ forked from https://github.com/Haleydu/Cimoc
 
 # 下载
 
-可以前往项目的[Release](https://github.com/xyrlsz/Cimoc/releases)处或者[Action](https://github.com/xyrlsz/Cimoc/actions)处下载（不建议从Action下载）。
+可以前往项目的[Release](https://github.com/XCimoc/XCimoc/releases)处或者[Action](https://github.com/XCimoc/XCimoc/actions)处下载（不建议从Action下载）。
 
 # 漫画源
 
@@ -68,7 +68,7 @@ forked from https://github.com/Haleydu/Cimoc
 
 # 增加图源
 
-[详见此仓库](https://github.com/xyrlsz/xcimoc-js-sources)
+[详见此仓库](https://github.com/XCimoc/xcimoc-js-sources)
 
 
 # 软件更新方向：
