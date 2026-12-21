@@ -8,6 +8,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.AdapterView;
 import android.widget.ImageButton;
 
@@ -496,17 +497,28 @@ public class CategoryFragment extends BaseFragment implements CategoryView, Adap
                 mCategoryView.get(i).setVisibility(View.GONE);
             }
         }
-        headView.post(() -> {
-            headView.measure(
-                    View.MeasureSpec.makeMeasureSpec(headView.getWidth(), View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.UNSPECIFIED
-            );
-            headOriginalHeight = headView.getMeasuredHeight();
+        headView.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (headView.getWidth() == 0) {
+                    return true;
+                }
+                ViewTreeObserver observer = headView.getViewTreeObserver();
+                if (observer.isAlive()) {
+                    observer.removeOnPreDrawListener(this);
+                }
+                headView.measure(
+                        View.MeasureSpec.makeMeasureSpec(headView.getWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.UNSPECIFIED
+                );
+                headOriginalHeight = headView.getMeasuredHeight();
 
-            // 若当前是展开状态，需要立即更新高度
-            if (!isHeadCollapsed) {
-                headView.getLayoutParams().height = headOriginalHeight;
-                headView.requestLayout();
+                // 若当前是展开状态，需要立即更新高度
+                if (!isHeadCollapsed) {
+                    headView.getLayoutParams().height = headOriginalHeight;
+                    headView.requestLayout();
+                }
+                return true;
             }
         });
         applyPendingTag();
