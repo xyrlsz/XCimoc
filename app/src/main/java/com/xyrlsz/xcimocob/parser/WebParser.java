@@ -605,42 +605,44 @@ public class WebParser {
         Activity activity = App.getCurrentActivity();
         if (activity == null || mWebView == null) return;
 
-        int surfaceColor = resolveThemeColor(R.attr.colorSurface, Color.WHITE);
-        int primaryColor = resolveThemeColor(R.attr.colorPrimary, 0xFF6750A4);
-        int onSurfaceColor = resolveThemeColor(R.attr.colorOnSurface, 0xFF1D1B20);
-        int secondaryColor = resolveThemeColor(R.attr.colorOnSurfaceVariant, 0xFF49454F);
-        int onPrimaryColor = resolveThemeColor(R.attr.colorOnPrimary, Color.WHITE);
+        Context overlayContext = activity;
+        int surfaceColor = resolveThemeColor(overlayContext, R.attr.colorSurface, Color.WHITE);
+        int primaryColor = resolveThemeColor(overlayContext, R.attr.colorPrimary, 0xFF6750A4);
+        int onSurfaceColor = resolveThemeColor(overlayContext, R.attr.colorOnSurface, 0xFF1D1B20);
+        int secondaryColor = resolveThemeColor(overlayContext, R.attr.colorOnSurfaceVariant, 0xFF49454F);
+        int onPrimaryColor = resolveThemeColor(overlayContext, R.attr.colorOnPrimary, Color.WHITE);
 
-        LinearLayout container = new LinearLayout(mContext);
+        LinearLayout container = new LinearLayout(overlayContext);
         container.setOrientation(LinearLayout.VERTICAL);
-        container.setBackgroundColor(resolveThemeColor(android.R.attr.colorBackground, surfaceColor));
+        container.setBackgroundColor(resolveThemeColor(
+                overlayContext, android.R.attr.colorBackground, surfaceColor));
         ViewCompat.setOnApplyWindowInsetsListener(container, (view, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             view.setPadding(dp(12), systemBars.top + dp(12), dp(12), systemBars.bottom + dp(8));
             return insets;
         });
 
-        MaterialCardView card = new MaterialCardView(mContext);
+        MaterialCardView card = new MaterialCardView(overlayContext);
         card.setRadius(dp(18));
         card.setCardElevation(dp(4));
         card.setCardBackgroundColor(surfaceColor);
         card.setUseCompatPadding(true);
 
-        LinearLayout cardContent = new LinearLayout(mContext);
+        LinearLayout cardContent = new LinearLayout(overlayContext);
         cardContent.setOrientation(LinearLayout.VERTICAL);
         cardContent.setPadding(dp(18), dp(16), dp(18), dp(16));
 
-        LinearLayout titleRow = new LinearLayout(mContext);
+        LinearLayout titleRow = new LinearLayout(overlayContext);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView title = new TextView(mContext);
+        TextView title = new TextView(overlayContext);
         title.setText("完成 Cloudflare 验证");
         title.setTextColor(onSurfaceColor);
         title.setTextSize(18);
         title.setTypeface(title.getTypeface(), Typeface.BOLD);
         titleRow.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView badge = new TextView(mContext);
+        TextView badge = new TextView(overlayContext);
         badge.setText("安全验证");
         badge.setTextColor(primaryColor);
         badge.setTextSize(11);
@@ -652,27 +654,27 @@ public class WebParser {
         titleRow.addView(badge);
         cardContent.addView(titleRow);
 
-        TextView hint = new TextView(mContext);
+        TextView hint = new TextView(overlayContext);
         hint.setText("请在下方页面完成验证，通过后会自动继续。");
         hint.setTextColor(secondaryColor);
         hint.setTextSize(13);
         hint.setPadding(0, dp(7), 0, 0);
         cardContent.addView(hint);
 
-        TextView source = new TextView(mContext);
+        TextView source = new TextView(overlayContext);
         source.setText("漫画源 · " + sourceDisplay());
         source.setTextColor(secondaryColor);
         source.setTextSize(12);
         source.setPadding(0, dp(4), 0, 0);
         cardContent.addView(source);
 
-        LinearLayout actions = new LinearLayout(mContext);
+        LinearLayout actions = new LinearLayout(overlayContext);
         actions.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         actionsLp.topMargin = dp(14);
 
-        MaterialButton cancel = new MaterialButton(mContext);
+        MaterialButton cancel = new MaterialButton(overlayContext);
         cancel.setText("取消验证");
         cancel.setCornerRadius(dp(12));
         cancel.setStrokeWidth(dp(1));
@@ -685,7 +687,7 @@ public class WebParser {
         cancelLp.rightMargin = dp(8);
         actions.addView(cancel, cancelLp);
 
-        MaterialButton refresh = new MaterialButton(mContext);
+        MaterialButton refresh = new MaterialButton(overlayContext);
         refresh.setText("重新加载");
         refresh.setCornerRadius(dp(12));
         refresh.setBackgroundTintList(ColorStateList.valueOf(primaryColor));
@@ -723,13 +725,13 @@ public class WebParser {
         mChallengeContainer = container;
     }
 
-    private int resolveThemeColor(int attribute, int fallback) {
+    private int resolveThemeColor(Context context, int attribute, int fallback) {
         TypedValue value = new TypedValue();
-        if (!mContext.getTheme().resolveAttribute(attribute, value, true)) {
+        if (!context.getTheme().resolveAttribute(attribute, value, true)) {
             return fallback;
         }
         if (value.resourceId != 0) {
-            return ContextCompat.getColor(mContext, value.resourceId);
+            return ContextCompat.getColor(context, value.resourceId);
         }
         return value.data;
     }
