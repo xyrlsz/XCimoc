@@ -177,10 +177,6 @@ public class WebParser {
      * 发现 CookieManager 已有 cf_clearance 时是否已重新加载过页面（避免反复重载）
      */
     private boolean reloadedForCookie = false;
-    /**
-     * 是否已尝试挂出验证界面但失败（当前没有可见 Activity），避免每个轮询周期重复尝试
-     */
-    private boolean interactiveAttemptFailed = false;
 
     public WebParser(Context context, String url, Headers headers) {
         this(context, url, headers, "", new WebParserConfig());
@@ -406,8 +402,6 @@ public class WebParser {
             notifyCloudflare("「" + sourceDisplay() + "」正在通过 Cloudflare 验证，请稍候");
             cloudflareWaiting = true;
             cloudflareStartTime = System.currentTimeMillis();
-            reloadedForCookie = false;
-            interactiveAttemptFailed = false;
             if (cf == 2) {
                 // 「Attention Required」拦截页通常必须人工点击，直接给出验证界面
                 showInteractiveChallengeIfPossible();
@@ -460,16 +454,14 @@ public class WebParser {
 
                 long waited = System.currentTimeMillis() - cloudflareStartTime;
                 if (waited >= CLOUDFLARE_INTERACTIVE_AFTER_MS && !waitingForOtherChallenge) {
-                    if (hasCookie("cf_clearance")) {
-                        // 其他实例已完成验证：重新加载让新 Cookie 生效（只重载一次）
-                        if (!reloadedForCookie) {
-                            reloadedForCookie = true;
-                            cloudflareWaiting = false;
-                            mWebView.reload();
-                            return;
-                        }
-                    } else if (interactiveChallenge && mChallengeContainer == null
-                            && !interactiveAttemptFailed) {
+                    if (hasCookie("cf_clearance") && !reloadedForCookie) {
+                        // 重新加载让已有 Cookie 生效；若仍被拦截，后续轮询会请求人工验证
+                        reloadedForCookie = true;
+                        cloudflareWaiting = false;
+                        mWebView.reload();
+                        return;
+                    }
+                    if (interactiveChallenge && mChallengeContainer == null) {
                         // 自动等待仍未通过，请求用户手动完成验证
                         showInteractiveChallengeIfPossible();
                     }
@@ -501,6 +493,9 @@ public class WebParser {
         if (!interactiveChallenge || mChallengeContainer != null || waitingForOtherChallenge) {
             return;
         }
+        if (App.getCurrentActivity() == null) {
+            return;
+        }
         if (!acquireChallengeLock()) {
             waitingForOtherChallenge = true;
             return;
@@ -509,11 +504,8 @@ public class WebParser {
         notifyCloudflare("「" + sourceDisplay() + "」需要完成 Cloudflare 真人验证");
         // 交给用户操作后重新计时，避免操作过程中被判超时
         cloudflareStartTime = System.currentTimeMillis();
-        reloadedForCookie = false;
         showChallengeOverlay();
         if (mChallengeContainer == null) {
-            // 当前没有可见界面可挂载验证页：退化为自动等待，避免反复尝试
-            interactiveAttemptFailed = true;
             releaseChallengeLock();
         }
     }
