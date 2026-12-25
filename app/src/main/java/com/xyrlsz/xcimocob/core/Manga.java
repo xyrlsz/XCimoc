@@ -387,27 +387,39 @@ public class Manga {
             String url = request.url().toString();
             WebParserConfig imagesConfig = parser.getImagesConfig();
             Request finalRequest = request;
-            Observable<String> htmlObs = imagesConfig.isUseWebParser()
-                    ? new WebParser(App.getAppContext(), url, request.headers(), "", imagesConfig).getHtmlObservable()
-                    : Observable.fromCallable(() -> getResponseBody(App.getHttpClient(), finalRequest));
-            return htmlObs
-                    .flatMap(html -> {
-                        List<ImageUrl> list = parser.parseImages(html, chapter);
-                        if (list == null || list.isEmpty()) {
-                            list = parser.parseImages(html);
-                        }
-                        if (list == null || list.isEmpty()) {
-                            // 解析失败 → 清除该 URL 的 WebParser 内存缓存 + 跳过 OkHttp 磁盘缓存
-
-                            setForceRefreshUrl(url);
-                            return Observable.error(new Exception("Parse images list empty"));
-                        }
-                        for (ImageUrl imageUrl : list) {
-                            imageUrl.setChapter(path);
-                        }
-                        return Observable.just(list);
+            return Observable.defer(() -> {
+                        Observable<String> htmlObs = imagesConfig.isUseWebParser()
+                                ? new WebParser(App.getAppContext(), url, finalRequest.headers(), "", imagesConfig).getHtmlObservable()
+                                : Observable.fromCallable(() -> getResponseBody(App.getHttpClient(), finalRequest));
+                        return htmlObs.flatMap(html -> {
+                            List<ImageUrl> list = parser.parseImages(html, chapter);
+                            if (list == null || list.isEmpty()) {
+                                list = parser.parseImages(html);
+                            }
+                            if (list == null || list.isEmpty()) {
+                                setForceRefreshUrl(url);
+                                return Observable.error(new Exception("Parse images list empty"));
+                            }
+                            for (ImageUrl imageUrl : list) {
+                                imageUrl.setChapter(path);
+                            }
+                            return Observable.just(list);
+                        }).subscribeOn(Schedulers.io());
                     })
-                    // WebParser 超时/错误 或 OkHttp 请求失败时，也清除缓存确保下次重试走网络
+                    .retryWhen(errors -> errors
+                            .zipWith(Observable.range(1, 2),
+                                    (error, attempt) -> new Pair<>(error, attempt))
+                            .flatMap(retry -> {
+                                if (retry.second == 1) {
+                                    setForceRefreshUrl(url);
+                                    Log.w("Manga", "[Manga] getChapterImage failed, retrying once cid="
+                                            + cid + " path=" + path, retry.first);
+                                    return Observable.timer(400, TimeUnit.MILLISECONDS)
+                                            .map(ignored -> (Object) ignored);
+                                }
+                                return Observable.error(retry.first);
+                            }))
+                    // Retry failure: clear caches for the next user-initiated attempt too.
                     .onErrorResumeNext(e -> {
 
                         setForceRefreshUrl(url);
