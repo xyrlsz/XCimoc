@@ -3,13 +3,12 @@ package com.xyrlsz.xcimocob.ui.activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 
 import com.xyrlsz.xcimocob.R;
-import com.xyrlsz.xcimocob.manager.JsSourceManager;
 import com.xyrlsz.xcimocob.manager.SourceManager;
-import com.xyrlsz.xcimocob.model.JsSource;
+import com.xyrlsz.xcimocob.model.Source;
 import com.xyrlsz.xcimocob.utils.HintUtils;
-import com.xyrlsz.xcimocob.utils.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +17,7 @@ import java.util.regex.Pattern;
 
 public class BrowserFilter extends BaseActivity {
     public static final String URL_KEY = "url";
+    private static final String TAG = "BrowserFilter";
 
     @Override
     protected int getLayoutRes() {
@@ -43,32 +43,48 @@ public class BrowserFilter extends BaseActivity {
 //    }
 
     private List<Integer> registUrlListener() {
-        // 网络漫画源统一由 JS 源提供，按已安装的 JS 源注册 URL 监听
+        // Source is the authoritative store for enable state.
         List<Integer> list = new ArrayList<>();
-        for (JsSource js : JsSourceManager.getInstance(this).listEnabled()) {
-            if (!StringUtils.isEmpty(js.getHosts())
-                    && !js.getHosts().equals("null")
-                    && !js.getHosts().replaceAll("\\s+", "").equals("[]")) {
-                list.add(js.getType());
-            }
+        for (Source source : SourceManager.getInstance(this).listEnable()) {
+            list.add(source.getType());
         }
         return list;
     }
 
     private void openReader(Uri uri) {
+        List<Integer> sourceTypes = registUrlListener();
+        String host = uri.getHost();
+        String path = uri.getPath();
+        Log.i(TAG, "Resolving URL host=" + host + ", path=" + path
+                + ", enabledSourceTypes=" + sourceTypes);
+        boolean hostMatched = false;
+        boolean cidResolved = false;
         try {
             SourceManager mSourceManager = SourceManager.getInstance(this);
             String comicId;
 
-            for (int i : registUrlListener()) {
+            for (int i : sourceTypes) {
                 boolean isHere = mSourceManager.getParser(i).isHere(uri);
+                if (!isHere) {
+                    continue;
+                }
+                hostMatched = true;
                 comicId = mSourceManager.getParser(i).getComicId(uri);
-                if (isHere && comicId != null) {
+                if (comicId != null) {
+                    cidResolved = true;
+                    Log.i(TAG, "Matched source type=" + i + ", cid=" + comicId);
                     openDetailActivity(i, comicId);
+                } else {
+                    Log.w(TAG, "Source host matched but CID was not extracted; source type=" + i);
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e(TAG, "Failed to resolve comic URL host=" + host + ", path=" + path, e);
+        }
+        if (!hostMatched) {
+            Log.w(TAG, "No enabled source matched URL host=" + host);
+        } else if (!cidResolved) {
+            Log.w(TAG, "A source matched the URL host, but no CID was resolved");
         }
 
     }

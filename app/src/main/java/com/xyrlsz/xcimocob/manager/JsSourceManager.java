@@ -20,7 +20,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import io.objectbox.Box;
 import io.objectbox.BoxStore;
@@ -221,9 +223,23 @@ public class JsSourceManager {
     }
 
     public List<JsSource> listEnabled() {
-        try (Query<JsSource> query = mBox.query().equal(JsSource_.enable, true).order(JsSource_.type).build()) {
-            return query.find();
+        Set<Integer> enabledTypes = new HashSet<>();
+        try (Query<Source> query = mBoxStore.boxFor(Source.class)
+                .query().equal(Source_.enable, true).build()) {
+            for (Source source : query.find()) {
+                enabledTypes.add(source.getType());
+            }
         }
+
+        List<JsSource> enabledSources = new ArrayList<>();
+        try (Query<JsSource> query = mBox.query().order(JsSource_.type).build()) {
+            for (JsSource jsSource : query.find()) {
+                if (enabledTypes.contains(jsSource.getType())) {
+                    enabledSources.add(jsSource);
+                }
+            }
+        }
+        return enabledSources;
     }
 
     public JsSource loadByType(int type) {
@@ -519,6 +535,9 @@ public class JsSourceManager {
             s = new Source();
             s.setType(js.getType());
             s.setEnable(js.isEnable());
+        } else if (js.isEnable() != s.getEnable()) {
+            js.setEnable(s.getEnable());
+            mBox.put(js);
         }
         s.setTitle(js.getTitle());
         s.setBaseUrl(js.getBaseUrl());

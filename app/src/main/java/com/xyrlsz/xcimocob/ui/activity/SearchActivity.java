@@ -37,7 +37,9 @@ import com.xyrlsz.xcimocob.utils.HintUtils;
 import com.xyrlsz.xcimocob.utils.StringUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 
 
@@ -150,12 +152,12 @@ public class SearchActivity extends BackActivity implements SearchView, TextView
     @Override
     protected void initData() {
         mSourceList = new ArrayList<>();
-        mPresenter.loadSource();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        mPresenter.loadSource();
         mPresenter.loadSearchHistory();
     }
 
@@ -246,8 +248,14 @@ public class SearchActivity extends BackActivity implements SearchView, TextView
     @Override
     public void onSourceLoadSuccess(List<Source> list) {
         hideProgressBar();
+        Map<Integer, Boolean> selectedSources = new HashMap<>();
+        for (Switcher<Source> switcher : mSourceList) {
+            selectedSources.put(switcher.getElement().getType(), switcher.isEnable());
+        }
+        mSourceList.clear();
         for (Source source : list) {
-            mSourceList.add(new Switcher<>(source, true));
+            Boolean selected = selectedSources.get(source.getType());
+            mSourceList.add(new Switcher<>(source, selected == null || selected));
         }
     }
 

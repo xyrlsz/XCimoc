@@ -93,11 +93,23 @@ public class SourceManager {
 
     // 5. 修改：CRUD 操作
     public long insert(Source source) {
-        return mSourceBox.put(source); // put 返回 id
+        long id = mSourceBox.put(source);
+        syncJsSourceEnable(source);
+        return id;
     }
 
     public void update(Source source) {
         mSourceBox.put(source);
+        syncJsSourceEnable(source);
+    }
+
+    private void syncJsSourceEnable(Source source) {
+        JsSourceManager jsSourceManager = JsSourceManager.getInstance(mGetter);
+        JsSource jsSource = jsSourceManager.loadByType(source.getType());
+        if (jsSource != null && jsSource.isEnable() != source.getEnable()) {
+            jsSource.setEnable(source.getEnable());
+            jsSourceManager.put(jsSource);
+        }
     }
 
     /** 清空解析器缓存（JS 源更新/启用/禁用后调用，使新配置生效）。 */
