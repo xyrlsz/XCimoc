@@ -11,6 +11,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.ListView;
 import android.widget.SimpleAdapter;
@@ -22,7 +23,6 @@ import androidx.fragment.app.DialogFragment;
 import com.xyrlsz.xcimocob.R;
 import com.xyrlsz.xcimocob.component.DialogCaller;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -102,6 +102,23 @@ public class MultiAdpaterDialogFragment extends DialogFragment implements Dialog
         return builder.create();
     }
 
+    @Override
+    public void onStart() {
+        super.onStart();
+        AlertDialog dialog = (AlertDialog) getDialog();
+        if (dialog != null) {
+            Button inverseButton = dialog.getButton(DialogInterface.BUTTON_NEUTRAL);
+            if (inverseButton != null) {
+                inverseButton.setOnClickListener(v -> {
+                    for (int i = 0; i < mCheckArray.length; i++) {
+                        mCheckArray[i] = !mCheckArray[i];
+                    }
+                    adapter.notifyDataSetChanged();
+                });
+            }
+        }
+    }
+
     private void initCheckArray(int length) {
         mCheckArray = requireArguments().getBooleanArray(DialogCaller.EXTRA_DIALOG_CHOICE_ITEMS);
         if (mCheckArray == null) {
@@ -114,35 +131,12 @@ public class MultiAdpaterDialogFragment extends DialogFragment implements Dialog
 
     @Override
     public void onClick(DialogInterface dialogInterface, int which) {
-        switch (which) {
-            case Dialog.BUTTON_POSITIVE:
-                int requestCode = requireArguments().getInt(DialogCaller.EXTRA_DIALOG_REQUEST_CODE);
-                Bundle bundle = new Bundle();
-                bundle.putBooleanArray(DialogCaller.EXTRA_DIALOG_RESULT_VALUE, mCheckArray);
-                DialogCaller target = (DialogCaller) (getTargetFragment() != null ? getTargetFragment() : getActivity());
-                Objects.requireNonNull(target).onDialogResult(requestCode, bundle);
-                isCloseDialog(dialogInterface,true);
-                break;
-            case Dialog.BUTTON_NEUTRAL:
-                for (int i=0;i<mCheckArray.length;i++){
-                    mCheckArray[i]=!mCheckArray[i];
-                }
-                adapter.notifyDataSetChanged();
-                isCloseDialog(dialogInterface,false);
-                break;
-            default:
-                isCloseDialog(dialogInterface,true);
-                break;
-        }
-    }
-
-    private void isCloseDialog(DialogInterface dialog, boolean close) {
-        try {
-            Field field = Objects.requireNonNull(dialog.getClass().getSuperclass()).getDeclaredField("mShowing");
-            field.setAccessible(true);
-            field.set(dialog, close);
-        } catch (Exception e) {
-            e.printStackTrace();
+        if (which == Dialog.BUTTON_POSITIVE) {
+            int requestCode = requireArguments().getInt(DialogCaller.EXTRA_DIALOG_REQUEST_CODE);
+            Bundle bundle = new Bundle();
+            bundle.putBooleanArray(DialogCaller.EXTRA_DIALOG_RESULT_VALUE, mCheckArray);
+            DialogCaller target = (DialogCaller) (getTargetFragment() != null ? getTargetFragment() : getActivity());
+            Objects.requireNonNull(target).onDialogResult(requestCode, bundle);
         }
     }
 
